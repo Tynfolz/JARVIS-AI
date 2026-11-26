@@ -23,6 +23,17 @@ LLM_CTX = 4096                 # размер контекста
 LLM_PRELOAD = False            # грузить модель при старте (True) или при первом вопросе (False)
 MEMORY_SORT_EVERY = 20         # анализ памяти раз в N сообщений
 
+# LLM ПРОВАЙДЕР
+# "local" — локальная модель через llama.cpp (по умолчанию)
+# "cloud" — облачная модель (FreeLLM и аналоги через OpenAI-совместимый API)
+LLM_PROVIDER = 'local' 
+
+# Настройки облачного провайдера (FreeLLM / OpenRouter / любой OpenAI-совместимый API)
+LLM_CLOUD_BASE_URL = "https://api.freellm.ai/v1"      # базовый URL API
+LLM_CLOUD_API_KEY = ""                                 # API ключ (получить на freellm.ai)
+LLM_CLOUD_MODEL = "gpt-4o-mini"                        # название модели у провайдера
+LLM_CLOUD_TIMEOUT = 30                                 # таймаут запроса в секундах
+
 #====================================================================================================================================================================================
 
 # ===== WAKE WORD ENGINE SELECTION =====
@@ -81,4 +92,4 @@ def set_config(name, value):
     with open(path, "w", encoding="utf-8") as f:
         f.write(data)
 
-    print(f"💾 CONFIG SAVED: {name} = {value!r}")
+    print(f"CONFIG SAVED: {name} = {value!r}")

@@ -40,7 +40,7 @@ python main.py
 | **Мультимедиа** | Spotify (play/pause/next/prev/volume), Spicetify bridge |
 | **Инфо** | Погода, время, таймеры, будильники, курсы валют |
 | **Веб** | Поиск (DuckDuckGo), открытие сайтов |
-| **Память** | Запоминание фактов, контекст диалога, LLM-чат |
+| **Память** | Запоминание фактов, контекст диалога, LLM-чат (локальный + облачный) |
 | **Мессенджеры** | Telegram, Discord (базовые команды) |
 
 ---
@@ -57,7 +57,7 @@ jarvis/
 │   ├── jarvis_api.py       # API для плагинов (say, open, notify, etc.)
 │   ├── phrases.py          # Фразы-ответы
 │   └── apps/               # Индексатор установленных программ
-├── plugins/                # 18 плагинов (каждый — отдельный .py файл)
+├── plugins/                # 19 плагинов (каждый — отдельный .py файл)
 ├── speech/
 │   ├── vosk_engine.py      # Распознавание речи (Vosk)
 │   └── wake_word.py        # Wake-word (Rustpotter)
@@ -65,7 +65,7 @@ jarvis/
 │   ├── tts.py              # Синтез речи (Piper)
 │   └── voice_async.py      # Асинхронный TTS
 ├── ai/
-│   ├── llm.py              # Локальная LLM (llama.cpp)
+│   ├── llm.py              # LLM: локальная (llama.cpp) + облачная (FreeLLM/OpenAI API)
 │   ├── memory_db.py        # SQLite: факты + история
 │   └── memory_sorter.py    # Анализ памяти LLM
 ├── tray/                   # Системный трей
@@ -84,6 +84,13 @@ PIPER_VOICE = "ruslan"                      # dmitri / ruslan / irina
 LLM_DEVICE = "gpu"                          # "cpu" или "gpu"
 LLM_GPU_LAYERS = -1                         # -1 = все слои на GPU
 PLUGIN_MATCH_THRESHOLD = 80                 # Порог срабатывания плагина (0-100)
+
+# Облачный LLM (FreeLLM / OpenRouter / любой OpenAI-совместимый API)
+LLM_PROVIDER = "local"                      # "local" или "cloud"
+LLM_CLOUD_BASE_URL = "https://api.freellm.ai/v1"
+LLM_CLOUD_API_KEY = ""                      # Ваш API ключ (получить на freellm.ai)
+LLM_CLOUD_MODEL = "gpt-4o-mini"             # Модель у провайдера
+LLM_CLOUD_TIMEOUT = 30                      # Таймаут запроса (сек)
 ```
 
 Менять можно:
@@ -124,7 +131,26 @@ def run(jarvis, text):
 - Факты сохраняются в `jarvis_memory.db` (SQLite)
 - История диалогов — в той же БД
 - Каждые 20 сообщений LLM анализирует память и выделяет важное
-- В режиме ИИ (после «давай поболтаем») отвечает локальная модель
+- В режиме ИИ (после «давай поболтаем») отвечает выбранная модель
+
+### 🌐 Облачный LLM (FreeLLM / OpenRouter / OpenAI-совместимый API)
+
+В `core/config.py` (или через голос) можно переключить провайдера:
+
+```python
+LLM_PROVIDER = "cloud"              # "local" (по умолчанию) или "cloud"
+LLM_CLOUD_BASE_URL = "https://api.freellm.ai/v1"
+LLM_CLOUD_API_KEY = "ваш-ключ"      # Получить на freellm.ai / openrouter.ai
+LLM_CLOUD_MODEL = "gpt-4o-mini"     # Любая модель у провайдера
+LLM_CLOUD_TIMEOUT = 30
+```
+
+**Голосовые команды:**
+- *«переключи ии на облако»* — использовать облачную модель
+- *«переключи ии на локаль»* — вернуть локальную llama.cpp
+- *«какой провайдер ии»* — узнать текущий провайдер
+
+> FreeLLM предоставляет бесплатный доступ к GPT-4o-mini и другим моделям. Регистрация на freellm.ai → API Keys → создать ключ → вставить в `LLM_CLOUD_API_KEY`.
 
 ---
 

@@ -1,6 +1,9 @@
 import gc
+import json
 import os
 import threading
+
+import requests
 
 import llama_cpp
 from llama_cpp import Llama
@@ -21,6 +24,13 @@ _llm = None
 _loaded_device = None
 _lock = threading.Lock()
 
+# Cloud provider singleton
+_cloud_client = None
+
+
+# -------------------------
+# ЛОКАЛЬНЫЙ ПРОВАЙДЕР (llama.cpp)
+# -------------------------
 
 def gpu_available():
     """True, если llama-cpp-python собран с поддержкой видеокарты (CUDA/Vulkan)."""
@@ -94,7 +104,85 @@ def preload():
         print("LLM LOAD ERROR:", e)
 
 
+# -------------------------
+# ОБЛАЧНЫЙ ПРОВАЙДЕР (FreeLLM / OpenAI-совместимый API)
+# -------------------------
+
+def _get_cloud_client():
+    """Возвращает настроенный клиент для облачного API (просто словарь с параметрами)."""
+    global _cloud_client
+    if _cloud_client is None:
+        _cloud_client = {
+            "base_url": getattr(config, "LLM_CLOUD_BASE_URL", "https://api.freellm.ai/v1"),
+            "api_key": getattr(config, "LLM_CLOUD_API_KEY", ""),
+            "model": getattr(config, "LLM_CLOUD_MODEL", "gpt-4o-mini"),
+            "timeout": int(getattr(config, "LLM_CLOUD_TIMEOUT", 30)),
+        }
+    return _cloud_client
+
+
+def cloud_generate(messages, temperature=0.7, max_tokens=300):
+    """Запрос к облачному LLM через OpenAI-совместимый API."""
+    client = _get_cloud_client()
+    api_key = client["api_key"]
+    if not api_key:
+        print("CLOUD LLM ERROR: API key not set (LLM_CLOUD_API_KEY)")
+        return ""
+
+    url = client["base_url"].rstrip("/") + "/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": client["model"],
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+
+    try:
+        resp = requests.post(
+            url,
+            headers=headers,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            timeout=client["timeout"],
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        return data["choices"][0]["message"]["content"].strip()
+    except Exception as e:
+        print("CLOUD LLM ERROR:", e)
+        return ""
+
+
+def set_cloud_config(base_url=None, api_key=None, model=None, timeout=None):
+    """Обновить настройки облачного провайдера и сбросить кэш клиента."""
+    global _cloud_client
+    if base_url is not None:
+        config.set_config("LLM_CLOUD_BASE_URL", base_url)
+    if api_key is not None:
+        config.set_config("LLM_CLOUD_API_KEY", api_key)
+    if model is not None:
+        config.set_config("LLM_CLOUD_MODEL", model)
+    if timeout is not None:
+        config.set_config("LLM_CLOUD_TIMEOUT", timeout)
+    _cloud_client = None
+    print("☁️ CLOUD LLM CONFIG UPDATED")
+
+
+# -------------------------
+# ОБЩИЙ ИНТЕРФЕЙС
+# -------------------------
+
 def generate(messages, temperature=0.7, max_tokens=300):
+    """Генерация ответа через выбранный провайдер (local / cloud)."""
+    provider = str(getattr(config, "LLM_PROVIDER", "local")).lower()
+
+    if provider == "cloud":
+        return cloud_generate(messages, temperature=temperature, max_tokens=max_tokens)
+
+    # local (llama.cpp)
     with _lock:
         resp = _get_llm().create_chat_completion(
             messages=messages, temperature=temperature, max_tokens=max_tokens
@@ -127,5 +215,21 @@ def ask_ai(text, memory_context="", history=None):
     try:
         return generate(messages)
     except Exception as e:
-        print("LLAMA ERROR:", e)
+        print("LLM ERROR:", e)
+        if str(getattr(config, "LLM_PROVIDER", "local")).lower() == "cloud":
+            return "Облачный ИИ недоступен, сэр."
         return "Локальный ИИ недоступен, сэр."
+
+
+def set_provider(provider):
+    """Переключить провайдера LLM: 'local' или 'cloud'."""
+    provider = str(provider).lower()
+    if provider not in ("local", "cloud"):
+        raise ValueError(f"Unknown provider: {provider}")
+    config.set_config("LLM_PROVIDER", provider)
+    unload()
+    return provider
+
+
+def current_provider():
+    return str(getattr(config, "LLM_PROVIDER", "local")).lower()
