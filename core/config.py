@@ -37,7 +37,7 @@ LLM_PROVIDER = 'cloud'
 
 # Настройки облачного провайдера (FreeLLM / OpenRouter / любой OpenAI-совместимый API)
 LLM_CLOUD_BASE_URL = "https://openrouter.ai/api/v1"      # базовый URL API
-LLM_CLOUD_API_KEY = "sk-or-v1-YOUR_KEY"  # API ключ (получить на freellm.ai)
+LLM_CLOUD_API_KEY = ""  # API ключ (получить на freellm.ai)
 LLM_CLOUD_MODEL = "gpt-4o-mini"                        # название модели у провайдера
 LLM_CLOUD_TIMEOUT = 30                                 # таймаут запроса в секундах
 
