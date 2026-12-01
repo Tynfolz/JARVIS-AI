@@ -9,7 +9,7 @@ class JarvisUpdater:
     def __init__(self):
         self.manifest_url = (
             "https://raw.githubusercontent.com/"
-            "Tynfolz/JARVIS-AI/main/update_manifest.py"
+            "Tynfolz/JARVIS-AI/main/core/update/update_manifest.py"
         )
 
     # -------------------------

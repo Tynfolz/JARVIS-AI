@@ -5,7 +5,8 @@ __pycache__/
 
 # База памяти / логи
 jarvis_memory.db
-memory.db
+data/memory/memory.db
+data/memory/
 apps.db
 apps.db-journal
 jarvis.log

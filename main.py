@@ -115,6 +115,15 @@ def run_tray():
         traceback.print_exc()
 
 
+def run_telegram_bot():
+    try:
+        import telegram_bot
+        telegram_bot.start(router)
+    except Exception:
+        print("\n===== TELEGRAM BOT ERROR =====")
+        traceback.print_exc()
+
+
 def main():
     print("Jarvis starting...")
     wake = None
@@ -143,6 +152,11 @@ def main():
         speak_async(get_greeting())
         time.sleep(3)
         step("5 Greeting OK")
+
+    # Telegram bot (опционально, по переменным окружения и конфигу)
+    from core import config as _cfg
+    if "--no-telegram" not in sys.argv and getattr(_cfg, "TELEGRAM_ENABLED", True):
+        threading.Thread(target=run_telegram_bot, daemon=True, name="telegram").start()
 
     print("🚀 JARVIS STARTED")
 

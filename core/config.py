@@ -10,11 +10,18 @@ PIPER_NOISE_SCALE = 0.50       # эмоциональность
 PIPER_NOISE_W = 0.70           # четкость
 
 # WEATHER
-WEATHER_CITY = "Москва"
+WEATHER_CITY = "Саратов"
+
+# TELEGRAM BOT
+TELEGRAM_ENABLED = True # включить/выключить Telegram-бота
+TELEGRAM_BOT_TOKEN = 'TEST:123' # токен от @BotFather
+TELEGRAM_ALLOWED_IDS = ''       # ID пользователей через запятую (пусто = доступ всем)
+TELEGRAM_CONTROL_KEY = ''       # спец. ключ для управления Jarvis через бота (например: "jarvis:on")
 
 # PLUGINS
 PLUGIN_MATCH_THRESHOLD = 65    # 0..100 — ниже = более нечёткое совпадение (фразы не нужно говорить буква в букву)
 ENABLE_PLUGINS = True
+
 # LLM
 LLM_DEVICE = "cpu"             # "cpu" — процессор, "gpu" — видеокарта
 LLM_GPU_LAYERS = -1            # сколько слоёв на видеокарту (-1 = все; если мало VRAM — 20..30)
@@ -26,22 +33,29 @@ MEMORY_SORT_EVERY = 20         # анализ памяти раз в N сооб�
 # LLM ПРОВАЙДЕР
 # "local" — локальная модель через llama.cpp (по умолчанию)
 # "cloud" — облачная модель (FreeLLM и аналоги через OpenAI-совместимый API)
-LLM_PROVIDER = 'local' 
+LLM_PROVIDER = 'cloud'
 
 # Настройки облачного провайдера (FreeLLM / OpenRouter / любой OpenAI-совместимый API)
-LLM_CLOUD_BASE_URL = "https://api.freellm.ai/v1"      # базовый URL API
-LLM_CLOUD_API_KEY = ""                                 # API ключ (получить на freellm.ai)
+LLM_CLOUD_BASE_URL = "https://openrouter.ai/api/v1"      # базовый URL API
+LLM_CLOUD_API_KEY = "sk-or-v1-YOUR_KEY"  # API ключ (получить на freellm.ai)
 LLM_CLOUD_MODEL = "gpt-4o-mini"                        # название модели у провайдера
 LLM_CLOUD_TIMEOUT = 30                                 # таймаут запроса в секундах
 
-#====================================================================================================================================================================================
-
 # ===== WAKE WORD ENGINE SELECTION =====
-# porcupine — рекомендуемый (точный, быстрый, промышленный стандарт)
+# porcupine — рекомендуемый (точный, быстрый, промышленный стандарт, ключ вставлять ниже)
 # vosk — использует уже загруженную модель Vosk (не требует ключа)
 # rustpotter — текущий движок на 6 моделях
 # pocketsphinx – простой офлайн‑детектор (может лагать на некоторых микрофонах)
 WAKE_ENGINE = "vosk" # "porcupine" | "vosk" | "rustpotter" | "pocketsphinx"
+
+#====================================================================================================================================================================================
+
+
+
+
+
+
+
 
 # Porcupine (Picovoice) — https://console.picovoice.ai/
 PORCUPINE_ACCESS_KEY = ""        # Вставьте ваш AccessKey здесь

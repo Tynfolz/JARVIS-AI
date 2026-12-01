@@ -28,6 +28,89 @@ python main.py
 Параметры:
 - `--no-tray` — без иконки в трее
 - `--no-greet` — без приветствия при старте
+- `--no-telegram` — без Telegram-бота
+
+## 📱 Telegram-бот
+
+Управляйте JARVIS с телефона через Telegram.
+
+### Способ 1: Через core/config.py (рекомендуемый, настройки сохраняются)
+
+1. Напишите [@BotFather](https://t.me/botfather) в Telegram, создайте бота и получите токен
+2. Узнайте свой Telegram ID — напишите [@userinfobot](https://t.me/userinfobot)
+3. Откройте `core/config.py` и заполните:
+   ```python
+   TELEGRAM_ENABLED = True                  # включить/выключить бота
+   TELEGRAM_BOT_TOKEN = "123456:ABC-DEF..." # токен от @BotFather
+   TELEGRAM_ALLOWED_IDS = "123456789,987654321"  # ваши ID через запятую (пусто = доступ всем)
+   TELEGRAM_CONTROL_KEY = "jarvis:on"       # спец. ключ для доступа без ID (опционально)
+   ```
+
+**Или голосом** (плагин `telegram_settings`):
+- *«Джарвис, настрой телеграм токен 123456:ABC-DEF»*
+- *«Джарвис, настрой телеграм айди 123456789,987654321»*
+- *«Джарвис, настрой телеграм ключ jarvis:on»*
+- *«Джарвис, настрой телеграм»* — показать текущие настройки
+- *«Джарвис, выключи телеграм»* / *«Джарвис, включи телеграм»* — выкл/вкл бота (нужен перезапуск)
+
+Настройки запишутся в `core/config.py` и сохранятся после перезапуска.
+
+---
+
+### Способ 2: Переменные окружения (для Docker/CI/временного запуска)
+
+```bash
+# Windows (cmd)
+set TELEGRAM_ENABLED=True
+set TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
+set TELEGRAM_ALLOWED_IDS=123456789
+set TELEGRAM_CONTROL_KEY=jarvis:on
+python main.py
+
+# PowerShell
+$env:TELEGRAM_ENABLED="True"
+$env:TELEGRAM_BOT_TOKEN="123456:ABC-DEF..."
+$env:TELEGRAM_ALLOWED_IDS="123456789"
+$env:TELEGRAM_CONTROL_KEY="jarvis:on"
+python main.py
+
+# Linux/macOS
+export TELEGRAM_ENABLED="True"
+export TELEGRAM_BOT_TOKEN="123456:ABC-DEF..."
+export TELEGRAM_ALLOWED_IDS="123456789"
+export TELEGRAM_CONTROL_KEY="jarvis:on"
+python main.py
+```
+
+> ⚠️ **Безопасность:** Если `TELEGRAM_ALLOWED_IDS` пуст — бот доступен любому, кто знает токен. Обязательно укажите свои ID.
+> Спец. ключ (`TELEGRAM_CONTROL_KEY`) позволяет управлять ботом, отправив его в сообщении (например: `jarvis:on /status`), даже если ваш ID не в списке.
+
+### Команды бота
+
+| Команда | Что делает |
+|---------|------------|
+| `/start` | Приветствие и справка |
+| `/status` | Состояние системы (режим ИИ, провайдер, плагины) |
+| `/ai on` | Включить режим общения с ИИ |
+| `/ai off` | Выключить режим общения (только команды) |
+| `/update` | Проверить наличие обновлений |
+| `/restart` | Перезапустить JARVIS |
+| `/plugins` | Список загруженных плагинов |
+| Любой текст | Отправить запрос JARVIS (обработка как голосовая команда) |
+
+### Отключение бота
+
+```bash
+# Вариант 1: флаг командной строки (одноразово)
+python main.py --no-telegram
+
+# Вариант 2: в конфиге (постоянно)
+# core/config.py:
+TELEGRAM_ENABLED = False
+
+# Вариант 3: голосом
+# «Джарвис, выключи телеграм» — потом перезапустите Джарвис
+```
 
 ---
 
@@ -41,7 +124,7 @@ python main.py
 | **Инфо** | Погода, время, таймеры, будильники, курсы валют |
 | **Веб** | Поиск (DuckDuckGo), открытие сайтов |
 | **Память** | Запоминание фактов, контекст диалога, LLM-чат (локальный + облачный) |
-| **Мессенджеры** | Telegram, Discord (базовые команды) |
+| **Мессенджеры** | Telegram (бот + голосовая настройка), Discord (базовые команды) |
 
 ---
 

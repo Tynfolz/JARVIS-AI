@@ -1,4 +1,4 @@
-VERSION = "1.0.2"
+VERSION = "0.2.5"
 
 FILES = [
     ".gitignore",
@@ -32,6 +32,7 @@ FILES = [
     "plugins/discord.py",
     "plugins/dota.py",
     "plugins/jarvis_recall.py",
+    "plugins/llm_provider.py",
     "plugins/open_trash.py",
     "plugins/piper_voice.py",
     "plugins/powershell.py",
@@ -61,15 +62,17 @@ FILES = [
     "speech/vosk_wake.py",
     "speech/wake_factory.py",
     "speech/wake_word.py",
+    "telegram_bot.py",
     "tray/__init__.py",
     "tray/tray.py",
-    "update_manifest.py",
     "voice/__init__.py",
     "voice/tts.py",
     "voice/voice_async.py",
 ]
 
 CHANGELOG = [
+    "feat: add restart command handling to Telegram bot",
+    "feat(llm): add cloud provider support (FreeLLM / OpenAI-compatible API)",
     "feat(update): add gen_manifest.py for automatic manifest generation",
     "Complete update system and expand .gitignore to exclude unnecessary files\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>",
     "fix(update): remove emojis from console output (cp1251 encoding issues)",
@@ -88,7 +91,5 @@ CHANGELOG = [
     "Update update_manifest.py",
     "Create update_manifest.py",
     "Долгосрочная и краткосрочная память",
-    "fix: исправлен WeatherSettingsRouter в HybridRouter",
-    "v0.1.1: Изменён роутер, добавлены настройки погоды",
 ]
 

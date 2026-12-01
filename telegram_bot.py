@@ -3,9 +3,10 @@
 Telegram-бот для управления JARVIS с телефона.
 Запуск: python telegram_bot.py (или интегрирован в main.py через --telegram)
 
-Требуется:
+Настройка в core/config.py:
 - TELEGRAM_BOT_TOKEN — получить у @BotFather
-- TELEGRAM_ALLOWED_IDS — Telegram ID разрешенных пользователей (через запятую)
+- TELEGRAM_ALLOWED_IDS — Telegram ID разрешенных пользователей (через запятую, пусто = всем)
+- TELEGRAM_CONTROL_KEY — спец. ключ для управления Jarvis (например: "jarvis:on")
 """
 
 import json
@@ -23,15 +24,20 @@ if BASE not in sys.path:
     sys.path.insert(0, BASE)
 
 # -------------------------
-# КОНФИГУРАЦИЯ БОТА
+# КОНФИГУРАЦИЯ БОТА (из core/config.py)
 # -------------------------
 
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+from core import config
+
+TELEGRAM_ENABLED = getattr(config, "TELEGRAM_ENABLED", True)
+BOT_TOKEN = getattr(config, "TELEGRAM_BOT_TOKEN", "") or os.environ.get("TELEGRAM_BOT_TOKEN", "")
+ALLOWED_IDS_STR = getattr(config, "TELEGRAM_ALLOWED_IDS", "") or os.environ.get("TELEGRAM_ALLOWED_IDS", "")
 ALLOWED_IDS = [
     int(x.strip())
-    for x in os.environ.get("TELEGRAM_ALLOWED_IDS", "").split(",")
+    for x in ALLOWED_IDS_STR.split(",")
     if x.strip().isdigit()
 ]
+CONTROL_KEY = getattr(config, "TELEGRAM_CONTROL_KEY", "") or os.environ.get("TELEGRAM_CONTROL_KEY", "")
 
 API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
@@ -49,11 +55,16 @@ _offset = 0
 # HELPERS
 # -------------------------
 
-def is_allowed(user_id):
-    """Если список пуст — доступ открыт для всех (для теста). Иначе проверяем."""
+def is_allowed(user_id, text=None):
+    """Если список пуст — доступ открыт для всех (для теста). Иначе проверяем ID или спец. ключ."""
     if not ALLOWED_IDS:
         return True
-    return user_id in ALLOWED_IDS
+    if user_id in ALLOWED_IDS:
+        return True
+    # Проверка спец. ключа (если задан)
+    if CONTROL_KEY and text and CONTROL_KEY in text:
+        return True
+    return False
 
 
 def send_message(chat_id, text, parse_mode=None):
@@ -107,7 +118,8 @@ def handle_start(chat_id):
         "/update — проверить обновления\n"
         "/restart — перезапустить JARVIS\n"
         "/plugins — список плагинов\n"
-        "<i>Любой другой текст</i> — будет обработан как запрос к JARVIS"
+        "<i>Любой другой текст</i> — будет обработан как запрос к JARVIS\n\n"
+        f"<b>Доступ:</b> по ID или спец. ключу в сообщении ({CONTROL_KEY if CONTROL_KEY else 'не задан'})"
     )
     send_message(chat_id, text, parse_mode="HTML")
 
@@ -269,7 +281,7 @@ def poll_once():
                 user_id = msg.get("from", {}).get("id")
                 text = msg.get("text", "")
 
-                if not is_allowed(user_id):
+                if not is_allowed(user_id, text):
                     send_message(chat_id, "⛔ Доступ запрещён. Обратитесь к владельцу бота.")
                     continue
 
@@ -281,7 +293,7 @@ def poll_once():
                 user_id = cq.get("from", {}).get("id")
                 data_cb = cq.get("data", "")
 
-                if not is_allowed(user_id):
+                if not is_allowed(user_id, data_cb):
                     answer_callback_query(cq["id"], "Доступ запрещён")
                     continue
 
@@ -310,6 +322,10 @@ def start(router):
     global _router, _bot_thread
     _router = router
 
+    if not TELEGRAM_ENABLED:
+        print("TELEGRAM BOT: отключён в настройках (TELEGRAM_ENABLED=False)")
+        return None
+
     if not BOT_TOKEN:
         print("TELEGRAM BOT: TELEGRAM_BOT_TOKEN не задан — бот не запущен")
         return None
@@ -332,8 +348,10 @@ def stop():
 
 if __name__ == "__main__":
     if not BOT_TOKEN:
-        print("❌ Установите TELEGRAM_BOT_TOKEN и запустите снова")
-        print("Пример: TELEGRAM_BOT_TOKEN=123456:ABC-DEF TELEGRAM_ALLOWED_IDS=123456789 python telegram_bot.py")
+        print("❌ Установите TELEGRAM_BOT_TOKEN в core/config.py или через переменную окружения")
+        print("Пример в config.py: TELEGRAM_BOT_TOKEN = \"123456:ABC-DEF\"")
+        print("Опционально: TELEGRAM_ALLOWED_IDS = \"123456789,987654321\"")
+        print("Опционально: TELEGRAM_CONTROL_KEY = \"jarvis:on\"")
         sys.exit(1)
 
     print("TELEGRAM BOT: standalone режим (без подключения к JARVIS)")

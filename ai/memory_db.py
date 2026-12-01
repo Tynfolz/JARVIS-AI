@@ -4,12 +4,13 @@ import threading
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE, "memory.db")
+DB_PATH = os.path.join(BASE, "data", "memory", "memory.db")
 
 
 class MemoryDB:
 
     def __init__(self):
+        os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
         self.conn = sqlite3.connect(DB_PATH, check_same_thread=False)
         self.lock = threading.Lock()
         self.create_tables()

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Auto-generate update_manifest.py from git.
-Run after committing: python gen_manifest.py
+Auto-generate core/update/update_manifest.py from git.
+Run after committing: python core/update/gen_manifest.py
 """
 import subprocess
 import os
 import sys
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # project root
 os.chdir(BASE)
 
 def run(cmd):
@@ -40,7 +40,9 @@ INCLUDE_PATTERNS = [
     "ai/",
     "tray/",
     "main.py",
-    "update_manifest.py",
+    "telegram_bot.py",
+    "core/update/update_manifest.py",
+    "core/update/gen_manifest.py",
     "core/version.py",
     "README.md",
     "requirements.txt",
@@ -67,13 +69,19 @@ EXCLUDE_PATTERNS = [
     ".bin",
     ".dat",
     "desktop.ini",
+    "data/",  # runtime data
+    "*.db",   # database files
+    "*.log",  # log files
+    "claude-code.bat",
+    "free-llm.bat",
+    "main.spec",
 ]
 
 def should_include(filepath):
     fp = filepath.replace("\\", "/")
     # Check exclude patterns first
     for pattern in EXCLUDE_PATTERNS:
-        if pattern in fp:
+        if pattern in fp or fp.endswith(pattern):
             return False
     # Check include patterns
     for pattern in INCLUDE_PATTERNS:
@@ -110,10 +118,11 @@ manifest += ''']
 
 '''
 
-with open(os.path.join(BASE, "update_manifest.py"), "w", encoding="utf-8") as f:
+manifest_path = os.path.join(BASE, "core", "update", "update_manifest.py")
+with open(manifest_path, "w", encoding="utf-8") as f:
     f.write(manifest)
 
-print(f"✅ Generated update_manifest.py")
+print(f"✅ Generated core/update/update_manifest.py")
 print(f"Version: {version}")
 print(f"Files: {len(files)}")
 print(f"Changelog: {len(changelog)}")

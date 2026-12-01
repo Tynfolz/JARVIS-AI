@@ -39,7 +39,7 @@ class JarvisRouter:
         if getattr(config, "LLM_PRELOAD", False):
             threading.Thread(target=llm.preload, daemon=True).start()
 
-        print(f"🚀 JARVIS ROUTER READY ({len(self.plugin_loader.plugins)} plugins)")
+        print(f"JARVIS ROUTER READY ({len(self.plugin_loader.plugins)} plugins)")
 
     def reset_context(self):
         self.context.clear()
@@ -85,6 +85,11 @@ class JarvisRouter:
         return True
 
     def _answer_with_ai(self, text):
+        response = self._answer_with_ai_text(text)
+        speak(response)
+
+    def _answer_with_ai_text(self, text):
+        """Вернуть ответ ИИ текстом (без озвучки), для Telegram-бота."""
         facts = self.db.get_facts()
         memory_context = "\n".join(f"{k}: {v}" for k, v in facts.items())
         history = list(reversed(self.db.get_history(limit=7)))[:-1]
@@ -93,7 +98,40 @@ class JarvisRouter:
         print("AI:", response)
 
         self.db.add_message("jarvis", response)
-        speak(response)
+        return response
+
+    def process_text(self, text):
+        """
+        Обработать текст и вернуть ответ строкой (без озвучки).
+        Используется Telegram-ботом для управления Jarvis с телефона.
+        """
+        if not text:
+            return ""
+
+        text = text.lower().strip()
+        print("ROUTER (TEXT):", text)
+
+        # 1. режимы
+        mode = self.modes.process(text)
+        if mode == "sleep":
+            self.sleep_requested = True
+            return "Перехожу в режим ожидания, сэр."
+        if mode:
+            return "Режим изменён, сэр."
+
+        # 2. память
+        self.db.add_message("user", text)
+        self._detect_facts(text)
+        self._maybe_sort_memory()
+
+        # 3. плагины
+        if self.plugin_loader.process(self.jarvis, text):
+            return "Команда выполнена, сэр."
+
+        # 4. ИИ
+        if not self.modes.ai_mode:
+            return "Я не знаю такой команды. Включите режим ИИ: «режим общения»."
+        return self._answer_with_ai_text(text)
 
     def _detect_facts(self, text):
         for phrase, key in MEMORY_PATTERNS:

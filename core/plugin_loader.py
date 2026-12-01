@@ -140,10 +140,10 @@ class PluginLoader:
 
                 module.PLUGIN_NAME = name
                 plugins.append(module)
-                print(f"🔌 Loaded plugin: {name}")
+                print(f"Loaded plugin: {name}")
 
             except Exception:
-                print(f"❌ PLUGIN ERROR {name}:")
+                print(f"PLUGIN ERROR {name}:")
                 traceback.print_exc()
 
         self.plugins = plugins
