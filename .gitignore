@@ -13,6 +13,11 @@ jarvis.log
 *.log
 jarvis_config.py
 
+# Не-системные плагины не храним в main — они живут в ветке plugins
+plugins/*
+!plugins/__init__.py
+!plugins/system/
+
 # Сборка
 build/
 dist/
