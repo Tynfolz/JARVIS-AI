@@ -117,34 +117,43 @@ class PluginLoader:
             self.plugins = plugins
             return
 
-        for file in sorted(os.listdir(PLUGINS_DIR)):
-            if not file.endswith(".py") or file.startswith("_"):
-                continue
-
-            name = file[:-3]
-            path = os.path.join(PLUGINS_DIR, file)
-
-            try:
-                reqs = self.get_requirements(path)
-                if reqs:
-                    self.install_dependencies(reqs)
-
-                spec = importlib.util.spec_from_file_location(f"jarvis_plugin_{name}", path)
-                module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)
-
-                if not callable(getattr(module, "run", None)):
-                    continue
-                if not hasattr(module, "PHRASES") and not callable(getattr(module, "match", None)):
+        # Recursively walk through PLUGINS_DIR to find plugin modules, supporting subfolders.
+        for root, _, files in os.walk(PLUGINS_DIR):
+            for file in sorted(files):
+                if not file.endswith(".py") or file.startswith("_"):
                     continue
 
-                module.PLUGIN_NAME = name
-                plugins.append(module)
-                print(f"Loaded plugin: {name}")
+                # Derive a unique plugin name based on its relative path to PLUGINS_DIR
+                rel_dir = os.path.relpath(root, PLUGINS_DIR)
+                base_name = file[:-3]
+                if rel_dir == ".":
+                    name = base_name
+                else:
+                    # Use dot notation for subfolders, e.g., "folder.plugin"
+                    name = f"{rel_dir.replace(os.sep, '.')}.{base_name}"
+                path = os.path.join(root, file)
 
-            except Exception:
-                print(f"PLUGIN ERROR {name}:")
-                traceback.print_exc()
+                try:
+                    reqs = self.get_requirements(path)
+                    if reqs:
+                        self.install_dependencies(reqs)
+
+                    spec = importlib.util.spec_from_file_location(f"jarvis_plugin_{name}", path)
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+
+                    if not callable(getattr(module, "run", None)):
+                        continue
+                    if not hasattr(module, "PHRASES") and not callable(getattr(module, "match", None)):
+                        continue
+
+                    module.PLUGIN_NAME = name
+                    plugins.append(module)
+                    print(f"Loaded plugin: {name}")
+
+                except Exception:
+                    print(f"PLUGIN ERROR {name}:")
+                    traceback.print_exc()
 
         self.plugins = plugins
 

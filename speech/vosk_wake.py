@@ -15,11 +15,14 @@ from core.config import MICROPHONE_NAME
 
 
 class VoskWakeWord:
+    COOLDOWN = 2.0  # сек: дедуп — одно и то же «джарвис» не будит дважды подряд
+
     def __init__(self, keywords=("джарвис",), threshold=0.5):
         self._keywords = set(k.lower() for k in keywords)
         self._threshold = threshold
         self._queue = queue.Queue()
         self._stop = False
+        self._last_fire = float("-inf")
 
         # Загрузка модели Vosk
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,8 +38,8 @@ class VoskWakeWord:
         self.sample_rate = int(device_info["default_samplerate"])
 
         self.rec = KaldiRecognizer(self.model, self.sample_rate)
-        # Включаем частичные результаты для быстрого реагирования
-        self.rec.SetWords(True)
+        # SetWords(True) НЕ включаем: пословные таймстемпы замедляют
+        # распознавание каждого 34мс-чанла, а для wake-word они не нужны.
 
         self.stream = sd.RawInputStream(
             samplerate=self.sample_rate,
@@ -90,17 +93,24 @@ class VoskWakeWord:
                 self._check_keywords(text, partial=True)
 
     def _check_keywords(self, text, partial=False):
+        # Дедуп: одно и то же «джарвис» не будит дважды подряд.
+        now = time.monotonic()
+        if now - self._last_fire < self.COOLDOWN:
+            return
+
         for kw in self._keywords:
             if kw in text:
-                # Для частичных результатов требуем более высокий порог уверенности
                 if partial:
-                    # В частичных результатах нет confidence, используем эвристику
-                    if len(text) >= len(kw) * 0.8:
-                        self._queue.put(time.monotonic())
-                        return
-                else:
-                    self._queue.put(time.monotonic())
-                    return
+                    # Частичный результат — строка ещё дописывается,
+                    # «вхождение» ещё не значит готовое слово. Требуем,
+                    # чтобы ключевое слово стояло в КОНЦЕ строки (то есть
+                    # было произнесено целиком), а не где-то в середине
+                    # длинного partial.
+                    if not text.rstrip().endswith(kw):
+                        continue
+                self._last_fire = now
+                self._queue.put(now)
+                return
 
     def listen(self, timeout=0.5):
         """True, если только что прозвучало wake-word."""

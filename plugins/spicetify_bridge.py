@@ -417,20 +417,40 @@ def run(jarvis, text: str) -> bool:
 
     add = _parse_add_to_playlist(text)
     if add:
+        # Попытка добавить текущий трек в указанный плейлист
         if add["mode"] == "current":
-            res = _send_command("add_to_playlist", {"playlistName": add["playlist"]})
+            # Если пользователь указал «любимые», приводим к официальному имени Spotify
+            playlist_name = add["playlist"]
+            if playlist_name.lower() in {"любимые", "любимые треки", "любимые песни"}:
+                playlist_name = "Liked Songs"
+            res = _send_command("add_to_playlist", {"playlistName": playlist_name})
         else:
+            # Поиск трека и добавление в плейлист
             res = _send_command(
                 "add_search_to_playlist",
                 {"query": add["query"], "playlistName": add["playlist"]},
             )
         print("[spicetify_bridge] add result:", res)
-        if res.get("ok"):
+        # Успех считается, если поле "ok" True или если в ответе нет ошибки и есть данные
+        success = res.get("ok")
+        if not success:
+            # иногда bridge возвращает только data без ok
+            if not res.get("error") and res.get("data"):
+                success = True
+        if success:
             _done()
         else:
             err = str(res.get("error") or "")
+            # Если плейлист не найден – пробуем добавить в «Liked Songs»
             if "not found" in err.lower():
-                _speak("Не нашёл плейлист или трек")
+                fallback = _send_command("add_to_playlist", {"playlistName": "Liked Songs"})
+                fb_success = fallback.get("ok")
+                if not fb_success and not fallback.get("error") and fallback.get("data"):
+                    fb_success = True
+                if fb_success:
+                    _done()
+                else:
+                    _speak("Не нашёл плейлист или трек")
             else:
                 _speak("Не удалось добавить в плейлист")
         return True

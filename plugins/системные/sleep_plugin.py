@@ -26,3 +26,5 @@ def run(jarvis, text):
         ["shutdown", "/h"],
         shell=False
     )
+
+    return True

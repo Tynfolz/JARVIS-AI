@@ -115,7 +115,7 @@ def run_tray():
         traceback.print_exc()
 
 
-def run_telegram_bot():
+def run_telegram_bot(router):
     try:
         import telegram_bot
         telegram_bot.start(router)
@@ -156,7 +156,7 @@ def main():
     # Telegram bot (опционально, по переменным окружения и конфигу)
     from core import config as _cfg
     if "--no-telegram" not in sys.argv and getattr(_cfg, "TELEGRAM_ENABLED", True):
-        threading.Thread(target=run_telegram_bot, daemon=True, name="telegram").start()
+        threading.Thread(target=run_telegram_bot, args=(router,), daemon=True, name="telegram").start()
 
     print("🚀 JARVIS STARTED")
 

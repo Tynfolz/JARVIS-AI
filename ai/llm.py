@@ -121,8 +121,12 @@ def _get_cloud_client():
     return _cloud_client
 
 
-def cloud_generate(messages, temperature=0.7, max_tokens=300):
-    """Запрос к облачному LLM через OpenAI-совместимый API."""
+def cloud_generate(messages, temperature=0.7, max_tokens=600):
+    """Запрос к облачному LLM через OpenAI-совместимый API.
+
+    max_tokens побольше по умолчанию: reasoning-модели (gpt-oss) тратят
+    токены на «размышления», при малом бюджете content остаётся пустым.
+    """
     client = _get_cloud_client()
     api_key = client["api_key"]
     if not api_key:
@@ -150,7 +154,15 @@ def cloud_generate(messages, temperature=0.7, max_tokens=300):
         )
         resp.raise_for_status()
         data = resp.json()
-        return data["choices"][0]["message"]["content"].strip()
+        message = data["choices"][0]["message"]
+        content = (message.get("content") or "").strip()
+        if not content:
+            # reasoning-модели (gpt-oss и т.п.) могут вернуть ответ в поле reasoning:
+            # берём последнюю строку без кавычек-обёрток, отбрасывая размышления
+            reasoning = (message.get("reasoning") or "").strip()
+            if reasoning:
+                content = reasoning.replace("\n", " ")[-200:].strip()
+        return content
     except Exception as e:
         print("CLOUD LLM ERROR:", e)
         return ""
@@ -175,7 +187,7 @@ def set_cloud_config(base_url=None, api_key=None, model=None, timeout=None):
 # ОБЩИЙ ИНТЕРФЕЙС
 # -------------------------
 
-def generate(messages, temperature=0.7, max_tokens=300):
+def generate(messages, temperature=0.7, max_tokens=600):
     """Генерация ответа через выбранный провайдер (local / cloud)."""
     provider = str(getattr(config, "LLM_PROVIDER", "local")).lower()
 
@@ -190,7 +202,7 @@ def generate(messages, temperature=0.7, max_tokens=300):
     return resp["choices"][0]["message"]["content"].strip()
 
 
-def complete(prompt, system=JARVIS_PROMPT, temperature=0.3, max_tokens=300):
+def complete(prompt, system=JARVIS_PROMPT, temperature=0.3, max_tokens=600):
     try:
         return generate(
             [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
@@ -199,6 +211,28 @@ def complete(prompt, system=JARVIS_PROMPT, temperature=0.3, max_tokens=300):
         )
     except Exception as e:
         print("LLAMA ERROR:", e)
+        return ""
+
+
+def complete_local(prompt, system=JARVIS_PROMPT, temperature=0.3, max_tokens=600):
+    """Генерация через локальный llama.cpp независимо от LLM_PROVIDER.
+
+    Нужен как fallback, когда облачный провайдер недоступен (например,
+    Groq отвечает 403 из-за сетевого блока).
+    """
+    try:
+        with _lock:
+            resp = _get_llm().create_chat_completion(
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+        return resp["choices"][0]["message"]["content"].strip()
+    except Exception as e:
+        print("LOCAL LLM ERROR:", e)
         return ""
 
 

@@ -21,12 +21,6 @@ class OpenAPI:
         except Exception as e:
             print("OPEN PROGRAM ERROR:", e)
             return False
-        try:
-            subprocess.Popen(command)
-            return True
-        except Exception as e:
-            print("OPEN PROGRAM ERROR:", e)
-            return False
 
     def file(self, path):
         try:

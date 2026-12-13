@@ -46,7 +46,7 @@ import weakref
 from pathlib import Path
 
 from core import config
-from core.audio_state import recent_silence, loud_fraction
+from core.audio_state import loud_fraction
 
 BASE = Path(__file__).resolve().parent.parent
 MODELS_DIR = BASE / "models" / "rustpotter"
@@ -162,9 +162,12 @@ class WakeWord:
 
     # ---- фильтр ложных срабатываний (порог при этом НЕ трогаем) ----
     TTS_MUTE_WINDOW = 6.0            # после собственной речи Джарвиса столько сек не будимся
-    NOISE_SILENCE_WINDOW = 1.5       # в этом окне перед срабатыванием должна быть тишина
-    NOISE_SILENCE_RMS = 0.045        # «тихо» — RMS ниже этого (≈ -27 дБFS)
-    NOISE_LOUD_FRACTION = 0.55       # доля громких блоков за окно; больше — это музыка/ТВ, а не речь
+    # Блокируем только «сплошной» громкий фон: музыка/ТВ, где почти ВСЕ
+    # блоки окна громкие. Раньше требовалась хотя бы одна тихая точка
+    # (recent_silence) — но после Vosk-сессии в кольце остаётся громкая
+    # речь пользователя, и Rustpotter срабатывал «через раз»: то детекция
+    # проходила, то блокировалась собственным эхом.
+    NOISE_LOUD_FRACTION = 0.85       # доля громких блоков за окно; почти всё — это музыка/ТВ
     NOISE_LOUD_RMS = 0.10            # «громко» — RMS выше этого (≈ -20 дБFS)
     NOISE_LOUD_WINDOW = 2.5          # за какой период смотреть долю громкого
 
@@ -317,20 +320,14 @@ class WakeWord:
         except Exception:
             pass
 
-        # 2. Перед срабатыванием должна быть «тишина» — человеческая речь.
-        #    Непрерывная громкая музыка/шум её не даёт.
-        if not recent_silence(self.NOISE_SILENCE_WINDOW, self.NOISE_SILENCE_RMS):
-            print(
-                f"🔇 Wake заблокирован: сплошной фон/музыка "
-                f"(нет тишины в {self.NOISE_SILENCE_WINDOW:.1f}с)"
-            )
-            return False
-
-        # 3. Если за последние секунды в микрофоне всё время «громко»
-        #    (доля громких блоков > 55%), а сейчас прозвучала «тихая» точка —
-        #    это пауза в музыке/ТВ, а не речь человека. Реальный «джарвис»
-        #    произносится в тишине, где громких блоков почти нет.
-        if loud_fraction(self.NOISE_LOUD_WINDOW, self.NOISE_LOUD_RMS) >= self.NOISE_LOUD_FRACTION:
+        # 2. Сплошной громкий фон (музыка/ТВ): блокируем, только если
+        #    почти все блоки окна громкие И прямо сейчас в микрофоне тихо —
+        #    это пауза в музыке, а не обращение человека. Если хоть часть
+        #    окна тихая — считаем это речью и пропускаем детекцию.
+        #    (Проверка recent_silence убрана намеренно: она давала
+        #    чередование «пропуск/блок» после Vosk-сессии.)
+        fraction = loud_fraction(self.NOISE_LOUD_WINDOW, self.NOISE_LOUD_RMS)
+        if fraction >= self.NOISE_LOUD_FRACTION:
             # Но если прямо сейчас в микрофон ещё приходит громкий сигнал,
             # значит человек говорит поверх музыки — пропускаем (не блокируем).
             from core.audio_state import current_rms

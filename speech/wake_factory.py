@@ -1,7 +1,7 @@
 """Фабрика для выбора движка wake-word.
 
 Выбор движка настраивается в core/config.py:
-    WAKE_ENGINE = "porcupine"  # "porcupine" | "vosk" | "rustpotter"
+    WAKE_ENGINE = "porcupine"  # "porcupine" | "vosk" | "rustpotter" | "precise"
     PORCUPINE_ACCESS_KEY = "ваш_ключ"
     PORCUPINE_SENSITIVITY = 0.6
     VOSK_WAKE_KEYWORDS = ("джарвис",)
@@ -21,11 +21,11 @@ def create_wake_engine():
         return _create_vosk()
     elif engine == "rustpotter":
         return _create_rustpotter()
-    elif engine == "pocketsphinx":
-        return _create_pocketsphinx()
+    elif engine == "precise":
+        return _create_precise()
     else:
         raise ValueError(
-            f"Неизвестный WAKE_ENGINE: {engine}. Доступные: porcupine, vosk, rustpotter, precise, pocketsphinx"
+            f"Неизвестный WAKE_ENGINE: {engine}. Доступные: porcupine, vosk, rustpotter, precise"
         )
 
 
@@ -58,11 +58,18 @@ def _create_rustpotter():
     return RustpotterWakeWord()
 
 
-def _create_pocketsphinx():
-    from speech.pocketsphinx_wake import PocketSphinxWakeWord
-    keyword = getattr(config, "POCKETSPHINX_KEYWORD", "jarvis")
-    threshold = getattr(config, "POCKETSPHINX_THRESHOLD", 1e-20)
-    return PocketSphinxWakeWord(keyword=keyword, threshold=threshold)
+def _create_precise():
+    import os
+
+    from speech.precise_wake import PreciseWakeWord
+
+    model_path = os.path.join("models", "precise", "jarvis.tflite")
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(
+            f"Для WAKE_ENGINE=precise нужна модель {model_path} "
+            "(пакет precise-runner уже установлен — скачайте или обучите модель .tflite)"
+        )
+    return PreciseWakeWord(model_path=model_path)
 
 
 # Обратная совместимость: WakeWord = текущий движок

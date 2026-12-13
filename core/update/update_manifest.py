@@ -1,4 +1,4 @@
-VERSION = "0.2.5"
+VERSION = "0.3.0"
 
 FILES = [
     ".gitignore",
@@ -55,7 +55,6 @@ FILES = [
     "plugins/websites.py",
     "requirements.txt",
     "speech/__init__.py",
-    "speech/pocketsphinx_wake.py",
     "speech/porcupine_wake.py",
     "speech/precise_wake.py",
     "speech/vosk_engine.py",

@@ -25,6 +25,11 @@ BASE = os.path.dirname(
 _tts_finish_lock = threading.Lock()
 _tts_finished_at = 0.0
 
+# Вся озвучка идёт через один глобальный выходной поток PortAudio.
+# Параллельные speak() (например, два воркера AI DJ) гоняли его и роняли
+# процесс с access violation в Pa_StopStream — сериализуем озвучку.
+_speak_lock = threading.Lock()
+
 
 def note_tts_finished():
     global _tts_finished_at
@@ -142,22 +147,23 @@ def speak(text):
         )
 
 
-        # Подавляем собственный голос: пока играет TTS, wake-word не будит.
-        sd.stop()
+        with _speak_lock:
+            # Подавляем собственный голос: пока играет TTS, wake-word не будит.
+            sd.stop()
 
-        sd.play(
-            audio,
-            sr
-        )
+            sd.play(
+                audio,
+                sr
+            )
 
-        # Подмешиваем копию PCM в rms-пульс (тоже «тихая» зона на время речи).
-        try:
-            pcm = (np.clip(audio, -1.0, 1.0) * 32767.0).astype(np.int16)
-            audio_state_feed(pcm.tobytes())
-        except Exception:
-            pass
+            # Подмешиваем копию PCM в rms-пульс (тоже «тихая» зона на время речи).
+            try:
+                pcm = (np.clip(audio, -1.0, 1.0) * 32767.0).astype(np.int16)
+                audio_state_feed(pcm.tobytes())
+            except Exception:
+                pass
 
-        sd.wait()
+            sd.wait()
 
 
         os.remove(wav)

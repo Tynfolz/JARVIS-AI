@@ -2,14 +2,17 @@ import sqlite3
 import os
 
 
+# Base directory of the repository (three levels up from this file)
 BASE = os.path.dirname(
     os.path.dirname(
         os.path.dirname(__file__)
     )
 )
 
+# Store the SQLite database in a dedicated data folder
 DB_PATH = os.path.join(
     BASE,
+    "data",
     "apps.db"
 )
 

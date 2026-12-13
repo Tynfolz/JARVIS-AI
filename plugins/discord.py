@@ -24,3 +24,5 @@ def run(jarvis, text):
         jarvis.say(
             "дискорд не найден"
         )
+
+    return True

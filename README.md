@@ -1,5 +1,7 @@
 # 🤖 JARVIS — Голосовой ассистент
 
+![JARVIS banner](assets/banner.png)
+
 Локальный голосовой ассистент на Python с плагинной архитектурой. Работает полностью офлайн (кроме веб-поиска, погоды, курсов валют).
 
 ---
@@ -159,11 +161,14 @@ jarvis/
 
 ## ⚙️ Конфигурация
 
-Основные настройки в `core/config.py`:
+Все данные — в одном файле: **`jarvis_config.py`** (корень проекта).
+Системный шаблон-пример — `core/config_template.py`.
+При первом запуске, если `jarvis_config.py` нет, он создаётся из шаблона, а микрофон выбирается автоматически (устройство ввода по умолчанию сохраняется в конфиг).
 
 ```python
-MICROPHONE_NAME = "Razer Barracuda X 2.4"  # Твоё имя микрофона
+MICROPHONE_NAME = ""                         # Пусто = авто-выбор микрофона при первом запуске
 PIPER_VOICE = "ruslan"                      # dmitri / ruslan / irina
+WAKE_ENGINE = "rustpotter"                  # "porcupine" | "vosk" | "rustpotter" | "precise"
 LLM_DEVICE = "gpu"                          # "cpu" или "gpu"
 LLM_GPU_LAYERS = -1                         # -1 = все слои на GPU
 PLUGIN_MATCH_THRESHOLD = 80                 # Порог срабатывания плагина (0-100)
@@ -177,7 +182,7 @@ LLM_CLOUD_TIMEOUT = 30                      # Таймаут запроса (с�
 ```
 
 Менять можно:
-1. Прямо в файле `core/config.py`
+1. Прямо в файле `jarvis_config.py`
 2. Через голос: *«Джарвис, настрой [параметр] [значение]»* (если есть плагин)
 3. Программно: `from core.config import set_config; set_config("PIPER_VOICE", "dmitri")`
 

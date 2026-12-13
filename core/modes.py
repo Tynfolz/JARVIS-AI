@@ -41,7 +41,8 @@ class ModeManager:
         return False
 
     def reset(self):
-        pass
+        """Reset mode manager to default state."""
+        self.ai_mode = False
 
     def enable_ai(self):
         self.ai_mode = True

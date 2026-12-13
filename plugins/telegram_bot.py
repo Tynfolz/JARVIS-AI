@@ -39,7 +39,16 @@ ALLOWED_IDS = [
 ]
 CONTROL_KEY = getattr(config, "TELEGRAM_CONTROL_KEY", "") or os.environ.get("TELEGRAM_CONTROL_KEY", "")
 
+# Прокси для доступа к api.telegram.org (например: "http://127.0.0.1:7890")
+TELEGRAM_PROXY = getattr(config, "TELEGRAM_PROXY", "") or os.environ.get("TELEGRAM_PROXY", "")
+
 API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
+
+# Единая HTTP-сессия (с прокси, если задан) для всех запросов бота
+_session = requests.Session()
+if TELEGRAM_PROXY:
+    _session.proxies = {"http": TELEGRAM_PROXY, "https": TELEGRAM_PROXY}
+    print(f"TELEGRAM BOT: используется прокси {TELEGRAM_PROXY}")
 
 # -------------------------
 # ГЛОБАЛЬНЫЙ РОУТЕР (передаётся из main.py)
@@ -78,7 +87,7 @@ def send_message(chat_id, text, parse_mode=None):
         payload["parse_mode"] = parse_mode
 
     try:
-        resp = requests.post(
+        resp = _session.post(
             f"{API_URL}/sendMessage",
             json=payload,
             timeout=15,
@@ -92,7 +101,7 @@ def send_message(chat_id, text, parse_mode=None):
 
 def answer_callback_query(callback_query_id, text=""):
     try:
-        requests.post(
+        _session.post(
             f"{API_URL}/answerCallbackQuery",
             json={"callback_query_id": callback_query_id, "text": text},
             timeout=10,
@@ -268,7 +277,7 @@ def poll_once():
     global _offset
     try:
         params = {"timeout": 25, "offset": _offset + 1, "limit": 100}
-        resp = requests.get(f"{API_URL}/getUpdates", params=params, timeout=30)
+        resp = _session.get(f"{API_URL}/getUpdates", params=params, timeout=30)
         resp.raise_for_status()
         data = resp.json()
 
